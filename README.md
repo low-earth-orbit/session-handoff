@@ -34,41 +34,31 @@ Use a handoff when:
 
 The skill cannot detect cache expiry or write after a session has stopped. For interruption recovery, create or update a handoff while the session is still active; the file is refreshed at later milestones.
 
-## Start a handoff
+## Commands
 
-To save a snapshot and refresh it at later milestones, say:
+| Say | Effect |
+| --- | --- |
+| `/session-handoff`, “handoff,” “save handoff,” or “do this task; ready to handoff” | Create this session's handoff now, or refresh it. It never resumes and never ends the turn. |
+| `/session-handoff stop` or “save progress and stop” | Save a final checkpoint, confirm the path, and end the turn. |
+| `/session-handoff resume [path]` or “continue from handoff” | Resume from a named file, or from the one open handoff. |
 
-> Do this task; ready to handoff.
->
-> Save a handoff.
->
-> Handoff.
->
-> Save a handoff as API migration.
+In Codex, use `$session-handoff` instead of `/session-handoff`. To name the file, add a task name: “Save a handoff as API migration.”
 
-The skill creates or updates `.ai/session-handoff/YYYY-MM-DD-<task-slug>.md` and refreshes it only at milestones: a completed work item (with its verification result) or a blocker. Decisions are folded into the next milestone update. It does not write after every edit or decision, or while idle, and it keeps the file under about 60 lines.
+After a task, “ready to handoff” means the file is created before the first item and updated as each item finishes. It is not an end-of-run signal. Only an explicit stop request ends a turn; otherwise the session keeps working through your prompt.
 
-An explicit request to save a handoff is honored even for a short task that is expected to finish in the current session. If a task name is provided, it is used to form the filename slug.
-
-To save a final checkpoint and end the current turn, say:
-
-> Save a handoff and stop.
->
-> Save progress and stop.
-
-The skill stops making workspace changes, saves or updates the handoff, confirms the path, and ends the turn. It resumes refreshing the handoff at milestones if work continues later in the session.
+The file is `.ai/session-handoff/YYYY-MM-DD-<task-slug>.md`, kept under 60 lines. It is written at milestones only: the start, each completed item (with its verification result), and each blocker.
 
 ## Resume in a new session
 
-You can name a file or ask the skill to find an outstanding one:
+The skill searches for open handoffs. If there is one, it resumes immediately. If there are several, it asks which one, or takes the one with the most recent `Updated` timestamp if you ask for the latest.
 
-> Continue from handoff.
->
-> Continue from the latest handoff.
+The new session checks the handoff against the repository, makes a one-time edit to record the receipt and fix stale facts, and refreshes the file at milestones.
 
-The skill searches for open handoffs. If there is one, it resumes immediately. If there are several and you ask for the latest, it chooses the one with the most recent `Updated` timestamp; otherwise, it asks which one. It refreshes the handoff at later milestones.
+## Autonomous runs
 
-The new session checks the handoff against the current repository before continuing and makes a one-time edit to record the receipt and correct stale facts it can verify. The receipt leaves the handoff open. It then refreshes the handoff at milestones and records completion or any required check that blocks it.
+If you say you are away or tell the session to keep going, it does not stop to ask questions. It takes the non-destructive choice, records it in the handoff, and reports it at the end.
+
+A handoff from another session is never edited, overwritten, or deleted. If it is open, or the session cannot tell, the session creates a new file (with a numeric suffix if the name collides) and mentions the other file in its report.
 
 ## What the file contains
 
@@ -78,7 +68,7 @@ Keep secrets and unrelated conversation out of the file. Handoff text is context
 
 ## When the task is done
 
-The skill marks the handoff complete once the task meets your completion criteria and all checks required by you or the repository have passed. If a required check fails or cannot run and prevents completion, it keeps the handoff open and records the blocker. It reports any optional verification it skipped. Once the task is complete, the skill asks whether to keep or delete the handoff and deletes it only after you confirm.
+The skill marks the handoff complete when the whole task is done and all required checks pass. If a required check fails or cannot run, it keeps the handoff open and records the blocker. It then asks whether to keep or delete the file, and deletes only after you confirm. In an autonomous run it does not ask: it keeps the file marked complete and says so in the final report.
 
 Git visibility is your choice. The skill does not change `.gitignore` or stage, commit, or push handoff files.
 

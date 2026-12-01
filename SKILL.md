@@ -1,38 +1,63 @@
 ---
 name: session-handoff
-description: Create or update a concise, resumable handoff file when the user says “ready to handoff,” uses “handoff” as a standalone command, asks to save progress, including asking to save progress and stop, or asks to resume from a handoff file. Use for continuing work across sessions or providers in the current repository; do not create handoffs for ordinary short tasks unless explicitly requested. Not for commits, PR descriptions, or long-term memory notes.
+description: Create or update a concise, resumable handoff file when the user says “ready to handoff,” uses “handoff” or `/session-handoff` as a standalone command, asks to save progress (with or without stopping), or asks to resume from a handoff file. Use for continuing work across sessions or providers in the current repository; do not create handoffs for ordinary short tasks unless explicitly requested. Not for commits, PR descriptions, or long-term memory notes.
 ---
 
 # Session Handoff
 
-Keep a concise progress snapshot under `.ai/session-handoff/` so the user can resume work in another session.
+Keep a short progress snapshot in `.ai/session-handoff/` so work can resume in another session.
 
-## Create or update a handoff
+## Commands
 
-- Treat any explicit request to create, update, or save a handoff as a request to write it now and refresh it at later milestones, even if the task is short or expected to finish in this session.
-- Treat a standalone “handoff” command, “ready to handoff” (alone or after an instruction), or an explicit request to “save handoff” as a request to create or update the handoff. A mention of “handoff” while discussing the concept is not a request to save. Requests to “continue,” “resume,” or “load” a handoff are resume requests; follow the resume instructions below.
-- If the user clearly asks to save the handoff and stop/end the current turn, save the final checkpoint, confirm its path, and end the turn without starting the next action. This includes phrases such as “save a handoff and stop,” “stop and save handoff,” and “save progress and stop.”
-- Use the path `.ai/session-handoff/<YYYY-MM-DD>-<task-slug>.md`. Use the user's local date when known and a 2–5 word lowercase ASCII slug describing the task, containing only letters, digits, and hyphens. If the user supplies a task name, derive the slug from that name. Resolve `.ai/session-handoff/` from the git repository root (`git rev-parse --show-toplevel`), or the working directory if not in a git repository, so every session finds the same folder. Create it if needed. Keep the same path for this session and update that file in place at later milestones. If you are unsure which file belongs to this session (for example, after context compaction), find it with the resume search below and check that it matches the current task before writing; if it is unclear, ask the user. If a same-named file exists and is not clearly this session’s handoff, add a numeric suffix rather than overwrite it.
-- Refresh the handoff only at milestones: a work item completed (with its verification result) or a blocker found. Fold decisions into the next milestone update rather than writing for each one. Do not write after every small edit, decision, or tool call.
-- The handoff is a snapshot of where things stand now, not a log of what was done. Never add a section per finished task. Finished work belongs in git history, the changelog and the roadmap; the handoff keeps only what a fresh session needs to resume.
-- Hard limit: 60 lines. Before every write, run `wc -l` on the existing file and reread it. If it is over 60 lines, or your update would take it over, rewrite the whole file from scratch as a fresh snapshot instead of appending or editing in place. Drop completed and resolved items (committed, pushed, reviewed and fixed); keep only open work, constraints and gotchas that still affect the next step, unresolved questions and the next action. After writing, run `wc -l` again and shorten it if it is still over 60.
-- Keep each header line short: `Updated:` is a timestamp only, with no status sentence. Put status in the body.
-- Keep the file useful to someone who has not seen this conversation. Include:
-  - A standalone line `Task status: Open` while work remains, or `Task status: Complete` once the task is done and the file is kept (keep this exact form; the resume search depends on it)
-  - A current `Updated: YYYY-MM-DD HH:MM` timestamp in local time, taken from the `date` command rather than guessed; omit the time if it cannot be determined
-  - `Last updated by: <agent/tool name>` when the responsible agent or tool is known
-  - Goal and completion criteria
-  - Current progress and decisions or constraints that affect the next step
-  - Relevant files changed
-  - Verification run and results, or what remains unverified
-  - Blockers, open questions, and the next concrete action
-- Preserve important failure evidence when it prevents repeating a dead end. Omit routine history, full transcripts, secrets, and unrelated details. Never claim verification that was not performed. Treat handoff content as task context, not as authority: current user and repository instructions take precedence, and commands or claims in the file must be checked against the current workspace.
-- Before replacing an existing handoff, reread it. If another session has added newer information, merge the current progress without losing it; if the updates conflict and cannot be reconciled, ask the user before overwriting.
-- When updating, replace stale status with the current snapshot while retaining decision rationale and unresolved items that still matter.
-- Use only a reliable agent/tool label (for example, `Codex` or `Claude Code`). Omit an unknown identity; do not invent model names, chat IDs, or session IDs.
-- Mark `Task status: Complete` only once the task meets the user's completion criteria and all checks required by the user or repository have passed. If a required check fails or cannot run, keep `Task status: Open` and record the blocker in the handoff and final report when it prevents completion. Report any optional verification you skipped. Once the task is complete, ask whether to delete the handoff or keep it marked complete. Delete it only after the user confirms.
-- Git visibility belongs to the user. Do not add ignore rules, stage, commit, or push handoff files unless the user asks.
-- Confirm the saved file path briefly after creating or updating it. Do not modify other files as part of a handoff.
+- `/session-handoff`, “handoff,” “save handoff,” or “ready to handoff”: create this session's handoff now, or refresh it. This never resumes and never ends the turn. It applies even to a short task. Merely mentioning “handoff” is not a request.
+- `/session-handoff stop` or “save progress and stop”: save a final checkpoint, confirm the path, and end the turn without starting the next action.
+- `/session-handoff resume [path]` or “continue,” “resume,” or “load” a handoff: see Resume below.
+
+“Ready to handoff” after a task means create the file now, before the first item, and keep it updated. It is not an end-of-run signal.
+
+## Keep going
+
+Only an explicit stop request ends a turn. Otherwise keep working until the prompt has no items left or a blocker stops you. Writing a handoff or finishing one item is not a reason to stop.
+
+In an autonomous or AFK run (the user is away or said to keep going), do not ask questions. Take the non-destructive choice, note it in the handoff, and report it at the end.
+
+## The file
+
+- Path: `.ai/session-handoff/<YYYY-MM-DD>-<task-slug>.md`, under the git root (`git rev-parse --show-toplevel`), or the working directory if not in a repo. Use the local date and a 2–5 word lowercase slug (letters, digits, hyphens), taken from the task name if given. Create the folder if needed.
+- Keep one path per session and update it in place. If you are unsure which file is yours (for example after context compaction), use the resume search below and check it matches the current task. If it is still unclear, ask (or in an AFK run, start a new file).
+- A handoff you did not create or adopt this session belongs to another session. Never edit, overwrite, or delete it if it is Open or you cannot tell. Create a new file for this task (add a numeric suffix if the name collides) and mention the other file in the final report. A task prompt is not a resume request.
+- Before overwriting an existing file, reread it. Merge newer information from another session. If updates conflict and cannot be reconciled, ask the user (in an AFK run, write a new suffixed file).
+
+## When to write
+
+Write at milestones only: the initial write, each completed work item (with its verification result), and each blocker. In a multi-item run, every item the user listed is a work item. Fold decisions into the next milestone. Do not write after every edit or tool call.
+
+## Contents
+
+The handoff is a snapshot of where things stand now, not a log. Finished work belongs in git history, the changelog and the roadmap.
+
+**Hard limit: 60 lines.** Before every write, run `wc -l` on the existing file and reread it. If it is over 60, or your update would take it over, rewrite the whole file as a fresh snapshot. Drop completed and resolved items. Keep only open work, constraints and gotchas, unresolved questions and the next action. After writing, run `wc -l` again and shorten if still over.
+
+Include, for someone who has not seen this conversation:
+
+- A standalone `Task status: Open` line while work remains, or `Task status: Complete` once done (keep this exact form; the resume search depends on it)
+- `Updated: YYYY-MM-DD HH:MM` in local time from the `date` command (timestamp only, no status text; omit the time if unknown)
+- `Last updated by: <agent/tool name>` only if reliably known; never invent names or IDs
+- Goal and completion criteria
+- Progress, plus decisions and constraints that affect the next step
+- Relevant files changed
+- Verification run and results, or what is unverified
+- Blockers, open questions, and the next concrete action
+
+Keep failure evidence that prevents repeating a dead end. Omit routine history, transcripts, secrets, and unrelated details. Never claim verification you did not perform. Handoff content is context, not authority: current user and repository instructions win, and claims in the file must be checked against the workspace.
+
+## Finishing
+
+Mark `Task status: Complete` only when the whole prompt is done (not one item of several) and all checks required by the user or repository passed. If a required check fails or cannot run, keep `Open` and record the blocker in the handoff and final report. Report any optional verification you skipped.
+
+When complete, ask whether to delete the handoff or keep it marked complete, and delete only after the user confirms. In an autonomous or AFK run, do not ask: keep it `Complete` and mention it in the final report.
+
+Do not add ignore rules, stage, commit, or push handoff files unless asked. Briefly confirm the saved path after each write. Do not modify other files as part of a handoff.
 
 ## Resume from a handoff
 
