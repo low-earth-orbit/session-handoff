@@ -40,7 +40,7 @@ The skill cannot detect cache expiry or write after a session has stopped. For i
 | --- | --- |
 | `/session-handoff`, “handoff,” “save handoff,” or “do this task; ready to handoff” | Create this session's handoff now, or refresh it. It never resumes and never ends the turn. |
 | `/session-handoff stop` or “save progress and stop” | Save a final checkpoint, confirm the path, and end the turn. |
-| `/session-handoff resume [path]` or “continue from handoff” | Resume from a named file, or from the one open handoff. |
+| `/session-handoff continue [path]` or “continue from handoff” | Continue from a named file, or from the one open handoff. |
 
 In Codex, use `$session-handoff` instead of `/session-handoff`. To name the file, add a task name: “Save a handoff as API migration.”
 
@@ -48,7 +48,7 @@ After a task, “ready to handoff” means the file is created before the first 
 
 The file is `.ai/session-handoff/YYYY-MM-DD-<task-slug>.md`, kept under 60 lines. It is written at milestones only: the start, each completed item (with its verification result), and each blocker.
 
-## Resume in a new session
+## Continue in a new session
 
 The skill searches for open handoffs. If there is one, it resumes immediately. If there are several, it asks which one, or takes the one with the most recent `Updated` timestamp if you ask for the latest.
 

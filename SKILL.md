@@ -1,17 +1,17 @@
 ---
 name: session-handoff
-description: Create or update a concise, resumable handoff file when the user says “ready to handoff,” uses “handoff” or `/session-handoff` as a standalone command, asks to save progress (with or without stopping), or asks to resume from a handoff file. Use for continuing work across sessions or providers in the current repository; do not create handoffs for ordinary short tasks unless explicitly requested. Not for commits, PR descriptions, or long-term memory notes.
+description: Create or update a concise, resumable handoff file when the user says “ready to handoff,” uses “handoff” or `/session-handoff` as a standalone command, asks to save progress (with or without stopping), or asks to continue from a handoff file. Use for continuing work across sessions or providers in the current repository; do not create handoffs for ordinary short tasks unless explicitly requested. Not for commits, PR descriptions, or long-term memory notes.
 ---
 
 # Session Handoff
 
-Keep a short progress snapshot in `.ai/session-handoff/` so work can resume in another session.
+Keep a short progress snapshot in `.ai/session-handoff/` so work can continue in another session.
 
 ## Commands
 
 - `/session-handoff`, “handoff,” “save handoff,” or “ready to handoff”: create this session's handoff now, or refresh it. This never resumes and never ends the turn. It applies even to a short task. Merely mentioning “handoff” is not a request.
 - `/session-handoff stop` or “save progress and stop”: save a final checkpoint, confirm the path, and end the turn without starting the next action.
-- `/session-handoff resume [path]` or “continue,” “resume,” or “load” a handoff: see Resume below.
+- `/session-handoff continue [path]` or “continue,” “resume,” or “load” a handoff: see Resume below.
 
 “Ready to handoff” after a task means create the file now, before the first item, and keep it updated. It is not an end-of-run signal.
 
@@ -59,7 +59,7 @@ When complete, ask whether to delete the handoff or keep it marked complete, and
 
 Do not add ignore rules, stage, commit, or push handoff files unless asked. Briefly confirm the saved path after each write. Do not modify other files as part of a handoff.
 
-## Resume from a handoff
+## Continue from a handoff
 
 - When the user asks to continue from a handoff, read the named file. If no exact path is given, search `.ai/session-handoff/*.md` (under the same repository-root folder) for files with a standalone `Task status: Open` line (ignore the phrase where it appears inside other text), regardless of any `Received on` marker. For files without a task-status field, infer from their contents; if unclear, ask. Resume the only outstanding handoff; if the user asks for the latest and multiple are open, choose the one with the most recent `Updated` timestamp (use file modification time if timestamps are missing). If multiple are open and no preference is given, ask the user to choose. If there are none, say so.
 - Once the handoff is clear, check it against the current repository state and resume.
